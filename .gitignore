@@ -1,0 +1,5 @@
+# Ignore environment files, node modules, and system files
+.env
+node_modules/
+.DS_Store
+todo.txt
