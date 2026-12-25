@@ -45,6 +45,7 @@
             <div class="body">
                 <h2 id="sheetTitle"></h2>
                 <p id="sheetInfo" class="detail"></p>
+                <div id="sheetCategories" class="categories" role="group" aria-label="Categories"></div>
                 <button id="sheetPlay" class="primary"></button>
                 <div id="sheetActions">
                     <button id="sheetDownload" class="text">Download</button>
@@ -67,10 +68,7 @@
                     <label class="field"><span>Movie</span><span id="movieLabel" class="name value"></span><input id="movieFile" type="file" accept=".mp4,.m4v,.mov,.webm,.mkv" aria-label="Movie file" required></label>
                     <label class="field"><span>Subtitles</span><span id="subtitlesLabel" class="name value"></span><input id="subtitlesFile" type="file" accept=".srt,.vtt" aria-label="Subtitles file, optional"></label>
                 </div>
-                <div id="categories" role="group" aria-label="Categories">
-                    <div id="tags"></div>
-                    <input id="newTag" placeholder="Other" aria-label="Other category" maxlength="30" autocomplete="off" enterkeyhint="done">
-                </div>
+                <div id="categories" class="categories" role="group" aria-label="Categories"></div>
             </form>
         </dialog>
 

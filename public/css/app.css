@@ -92,10 +92,11 @@ section > h2 { padding: 0 var(--side); }
 .field input[type="file"] { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
 .group :focus-visible { outline: none; }
 .field:has(:focus-visible), .group > input:focus-visible { background: #e6e6ed; }
-#categories { display: flex; flex-wrap: wrap; gap: 8px; }
-#tags { display: contents; }
-#newTag { width: 96px; min-height: 34px; padding: 0 13px; border-radius: 17px; font-size: 15px; }
-.tag { min-height: 34px; padding: 0 13px; border-radius: 17px; background: var(--fill); font-size: 15px; }
+
+/* The padding leaves room for the focus ring, which scrolling would otherwise cut off */
+.categories { display: flex; gap: 8px; margin: -4px; padding: 4px 4px 8px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.categories input { flex: none; width: 84px; min-height: 34px; padding: 0 13px; border-radius: 17px; font-size: 15px; }
+.tag { flex: none; white-space: nowrap; min-height: 34px; padding: 0 13px; border-radius: 17px; background: var(--fill); font-size: 15px; }
 .tag[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 
 #uploads { position: fixed; z-index: 2; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); width: min(340px, calc(100vw - 32px)); max-height: 40vh; overflow: auto; padding: 4px 4px 4px 16px; list-style: none; border: 1px solid var(--line); border-radius: 12px; background: #fff; }

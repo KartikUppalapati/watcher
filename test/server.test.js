@@ -22,7 +22,7 @@ const login = async (password, ip) =>
 
 test("every route refuses without a login", async () =>
 {
-    const routes = [["GET", "/api/movies"], ["GET", "/api/movies/link?name=a.mp4"], ["GET", "/api/movies/poster?name=a.mp4"], ["GET", "/api/movies/subtitles?name=a.mp4"], ["DELETE", "/api/movies?name=a.mp4"], ["POST", "/api/uploads"],
+    const routes = [["GET", "/api/movies"], ["GET", "/api/movies/link?name=a.mp4"], ["GET", "/api/movies/poster?name=a.mp4"], ["GET", "/api/movies/subtitles?name=a.mp4"], ["DELETE", "/api/movies?name=a.mp4"], ["PUT", "/api/movies/tags"], ["POST", "/api/uploads"],
         ["POST", "/api/uploads/part"], ["POST", "/api/uploads/chunk"], ["POST", "/api/uploads/complete"], ["POST", "/api/uploads/abort"], ["GET", "/stream/a.mp4/master.m3u8"]];
     for (const [method, url] of routes) assert.equal((await send(method, url)).status, 401, method + " " + url);
 });

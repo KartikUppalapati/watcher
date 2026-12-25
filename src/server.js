@@ -139,12 +139,31 @@ const toVtt = (text) =>
 
 const isText = (value, max) => typeof value === "string" && value.trim() === value && value.length > 0 && value.length <= max;
 
+const areTags = tags => Array.isArray(tags) && tags.length <= 10 && tags.every(tag => isText(tag, 30));
+const BAD_TAGS = "Use up to 10 categories of up to 30 characters.";
+
+app.put("/api/movies/tags", checkName, route(async (req, res) =>
+{
+    if (!areTags(req.body.tags)) return res.status(400).json({error: BAD_TAGS});
+    if (!await exists(originalKey(req.movie))) return res.status(404).json({error: "This movie doesn't exist anymore."});
+
+    // Only a missing file counts as empty. After any other failure, saving would lose the title
+    const text = await readText(infoKey(req.movie)).catch(err =>
+    {
+        if (isMissing(err)) return "{}";
+        throw err;
+    });
+    const info = {...JSON.parse(text), tags: [...new Set(req.body.tags)]};
+    await s3.send(new PutObjectCommand({Bucket, Key: infoKey(req.movie), Body: JSON.stringify(info), ContentType: "application/json"}));
+    res.status(204).end();
+}));
+
 // Sent when an upload starts, so mistakes show before gigabytes are sent, and again when it finishes, which is when it's saved
 const checkDetails = (req, res, next) =>
 {
     const {title, tags, subtitles} = req.body;
     if (!isText(title, 200)) return res.status(400).json({error: "Enter a name of up to 200 characters."});
-    if (!Array.isArray(tags) || tags.length > 10 || !tags.every(tag => isText(tag, 30))) return res.status(400).json({error: "Use up to 10 categories of up to 30 characters."});
+    if (!areTags(tags)) return res.status(400).json({error: BAD_TAGS});
     req.info = {title, tags: [...new Set(tags)]};
     req.vtt = subtitles ? toVtt(String(subtitles)) : "";
     if (req.vtt === null) return res.status(400).json({error: "The subtitles need to be an SRT or VTT file."});

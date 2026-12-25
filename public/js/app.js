@@ -315,13 +315,95 @@ document.addEventListener("visibilitychange", refresh);
 
 
 // Movie sheet
+// One scrolling line of categories, used for a new movie and an existing one. Returns a function that adds a typed category
+const showTags = (line, chosen, onChange = () => {}) =>
+{
+    const typing = element("input");
+    typing.placeholder = "New";
+    typing.setAttribute("aria-label", "New category");
+    typing.maxLength = 30;
+    typing.autocomplete = "off";
+    typing.enterKeyHint = "done";
+
+    // Chosen ones first, because the end of the line is out of view
+    const draw = () =>
+    {
+        const known = [...new Set([...chosen, ...CATEGORIES, ...movies.flatMap(movie => movie.tags)])];
+        for (const old of line.querySelectorAll(".tag")) old.remove();
+        line.append(...known.map(tag =>
+        {
+            const made = element("button", "tag", tag);
+            made.type = "button";
+            made.setAttribute("aria-pressed", chosen.has(tag));
+            made.onclick = () =>
+            {
+                if (!chosen.delete(tag)) chosen.add(tag);
+                made.setAttribute("aria-pressed", chosen.has(tag));
+                onChange();
+            };
+            return made;
+        }));
+        line.scrollLeft = 0;
+    };
+
+    const addTyped = () =>
+    {
+        const typed = typing.value.trim();
+        if (!typed) return;
+
+        // "drama" should pick the existing Drama rather than start a second row
+        const existing = [...line.querySelectorAll(".tag")].map(made => made.textContent).find(tag => tag.toLowerCase() === typed.toLowerCase());
+        chosen.add(existing || typed);
+        typing.value = "";
+        draw();
+        onChange();
+    };
+    typing.onchange = addTyped;
+    typing.onkeydown = (event) =>
+    {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        addTyped();
+    };
+
+    line.replaceChildren(typing);
+    draw();
+    return addTyped;
+};
+
+// Saved one after the other, so quick taps can't arrive in the wrong order
+let savingTags = Promise.resolve();
+const showMovieTags = ({name, tags}) =>
+{
+    const chosen = new Set(tags);
+    showTags($("sheetCategories"), chosen, () =>
+    {
+        const wanted = [...chosen];
+        savingTags = savingTags.then(async () =>
+        {
+            try
+            {
+                await api("PUT", "/api/movies/tags", {name, tags: wanted});
+                $("sheetError").textContent = "";
+                const movie = movies.find(movie => movie.name === name);
+                if (movie) movie.tags = wanted;
+                render();
+            }
+            catch (err)
+            {
+                $("sheetError").textContent = "The categories weren't saved. " + err.message;
+            }
+        });
+    });
+};
+
 const openSheet = (movie) =>
 {
     const failed = err => $("sheetError").textContent = err.message;
     $("sheetError").textContent = "";
     $("sheetArt").replaceChildren(...art(movie).childNodes);
     $("sheetTitle").textContent = movie.title;
-    $("sheetInfo").textContent = [...movie.tags, movie.subtitles && "Subtitles", sizeText(movie.size)].filter(Boolean).join(", ");
+    $("sheetInfo").textContent = [movie.subtitles && "Subtitles", sizeText(movie.size)].filter(Boolean).join(", ");
     $("sheetPlay").replaceChildren(icon("play"), playLabel(movie));
     $("sheetPlay").onclick = () =>
     {
@@ -346,6 +428,7 @@ const openSheet = (movie) =>
         }
     };
     $("sheet").showModal();
+    showMovieTags(movie);
 };
 
 // A click on the dimmed area outside a sheet lands on the dialog itself
@@ -455,42 +538,8 @@ $("player").onclose = () =>
 };
 
 // Upload form
+let addTypedTag;
 const chosenTags = new Set();
-const showTags = () =>
-{
-    const known = [...new Set([...CATEGORIES, ...movies.flatMap(movie => movie.tags), ...chosenTags])];
-    $("tags").replaceChildren(...known.map(tag =>
-    {
-        const made = element("button", "tag", tag);
-        made.type = "button";
-        made.setAttribute("aria-pressed", chosenTags.has(tag));
-        made.onclick = () =>
-        {
-            if (!chosenTags.delete(tag)) chosenTags.add(tag);
-            made.setAttribute("aria-pressed", chosenTags.has(tag));
-        };
-        return made;
-    }));
-};
-
-const addTypedTag = () =>
-{
-    const typed = $("newTag").value.trim();
-    if (!typed) return;
-
-    // "drama" should pick the existing Drama rather than start a second row
-    const existing = [...$("tags").children].map(made => made.textContent).find(tag => tag.toLowerCase() === typed.toLowerCase());
-    chosenTags.add(existing || typed);
-    $("newTag").value = "";
-    showTags();
-};
-
-$("newTag").onkeydown = (event) =>
-{
-    if (event.key !== "Enter") return;
-    event.preventDefault();
-    addTypedTag();
-};
 
 $("upload").onclick = () =>
 {
@@ -499,8 +548,8 @@ $("upload").onclick = () =>
     $("subtitlesLabel").textContent = "Optional";
     $("uploaderError").textContent = "";
     chosenTags.clear();
-    showTags();
     $("uploader").showModal();
+    addTypedTag = showTags($("categories"), chosenTags);
     $("movieName").focus();
 };
 

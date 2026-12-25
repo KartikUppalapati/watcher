@@ -51,8 +51,10 @@ Converting:
 - Top bar with bucket status, search and Upload.
 - Rows of small cards: Continue watching always first, then Recently added once there are more than 10 movies, then one per category.
 - A movie without streaming copies shows its state on the card: percentage and time left, or why it failed.
-- Upload pop-up: movie file, name, categories, optional SRT or VTT subtitles.
+- Upload pop-up: movie file, name, categories (one scrolling line), optional SRT or VTT subtitles.
 - Continue Watching shows the time each movie was left at and resumes there. It is kept per browser. A movie leaves the row after 95%.
 - Player with a quality control and subtitles. An unconverted movie plays its original if the browser can, otherwise the player says so and offers the download.
+
+Categories can be changed later from the movie's pop-up, by anyone signed in.
 
 **Details:** `details/NAME/info.json` holds the title and categories, `details/NAME/subtitles.vtt` the subtitles. Both are saved just before the upload completes. The converter adds `streams/NAME/poster.jpg`.
