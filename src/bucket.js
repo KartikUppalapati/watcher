@@ -25,6 +25,7 @@ const masterKey = name => streamPrefix(name) + "master.m3u8";
 const posterKey = name => streamPrefix(name) + "poster.jpg";
 const detailsPrefix = name => "details/" + name + "/";
 const infoKey = name => detailsPrefix(name) + "info.json";
+const coverKey = name => detailsPrefix(name) + "cover.jpg";
 const subtitlesKey = name => detailsPrefix(name) + "subtitles.vtt";
 
 // An upload in progress: upload.json describes it, and each chunk is stored under its number
@@ -79,9 +80,9 @@ const listMovies = async () =>
         const {title, tags, uploadId} = await readInfo(files.get(infoKey(name)));
         return {
             name, uploadId, title: title || name.replace(/\.\w+$/, ""), tags: tags || [], size: Size, date: LastModified,
-            ready: files.has(masterKey(name)), poster: files.has(posterKey(name)), subtitles: files.has(subtitlesKey(name)),
+            ready: files.has(masterKey(name)), poster: files.has(posterKey(name)), cover: files.has(coverKey(name)), subtitles: files.has(subtitlesKey(name)),
         };
     }));
 };
 
-module.exports = {s3, Bucket, typeOf, validName, originalKey, streamPrefix, masterKey, posterKey, detailsPrefix, infoKey, subtitlesKey, uploadPrefix, uploadKey, chunkKey, isMissing, exists, readText, listObjects, listMovies};
+module.exports = {s3, Bucket, typeOf, validName, originalKey, streamPrefix, masterKey, posterKey, detailsPrefix, infoKey, coverKey, subtitlesKey, uploadPrefix, uploadKey, chunkKey, isMissing, exists, readText, listObjects, listMovies};

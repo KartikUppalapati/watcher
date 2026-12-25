@@ -146,13 +146,14 @@ const showState = (made) =>
     }
 };
 
-const art = (movie) =>
+// Posters are upright like the cards. The sheet is wide, so it uses a frame from the movie
+const art = (movie, cover) =>
 {
     const made = element("div", "art");
-    if (movie.poster)
+    if (movie.ready && (movie.poster || cover))
     {
         const image = element("img");
-        image.src = movieUrl("/poster", movie.name);
+        image.src = movieUrl("/poster", movie.name) + (cover ? "&cover=1" : "");
         image.alt = "";
         image.loading = "lazy";
         image.onerror = () => image.remove();
@@ -181,7 +182,7 @@ const playLabel = movie => progress[movie.name] ? "Resume " + timeText(progress[
 const card = (movie, row) =>
 {
     const made = element("button", "card");
-    const picture = art(movie);
+    const picture = art(movie, movie.cover);
     made.dataset.key = row + "/" + movie.name;
     made.append(picture, element("span", "name", movie.title));
 

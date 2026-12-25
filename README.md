@@ -13,6 +13,7 @@ BUCKET_ACCESS_KEY_ID=
 BUCKET_SECRET_ACCESS_KEY=
 APP_PASSWORD=      # watch, download and upload
 ADMIN_PASSWORD=    # the same, plus delete
+TMDB_TOKEN=        # optional, gets movie posters
 ```
 
 `PORT` is set by Railway and defaults to 80 locally. Changing either password signs everyone out.
@@ -51,6 +52,12 @@ Locally the website doesn't start the converter. Run it yourself with `npm run c
 
 The converter needs a current ffmpeg. Set `FFMPEG_PATH` in `.env` if an older copy comes first on your `PATH`: old versions write streams that don't start properly. A local converter works on the same bucket as the one on Railway, so don't run both.
 
+## Posters
+
+With `TMDB_TOKEN` set on Railway, the website looks up each movie's name on TMDB and saves its poster. Get the token for free at themoviedb.org under Settings, API, "API Read Access Token". Add the year to a movie's name, like `Heat (1995)`, if it could match several movies. Without a poster, the card shows a frame from the movie.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
+
 ## Where things are kept
 
 ```
@@ -58,6 +65,7 @@ originals/NAME                  the uploaded file
 chunks/UPLOAD_ID/               chunks of an upload in progress, deleted once it's joined
 converting.json                 how far each conversion is, so a copy running elsewhere can show it
 details/NAME/info.json          the title and categories
+details/NAME/cover.jpg          the official poster, if TMDB has one
 details/NAME/subtitles.vtt      subtitles, if any were added
 streams/NAME/                   streaming copies and poster.jpg, made by the converter
 ```

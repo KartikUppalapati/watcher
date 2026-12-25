@@ -16,7 +16,8 @@ if (missingEnvVars.length > 0)
 {
     throw new Error("Missing Environment Variable: " + missingEnvVars.join(", "));
 }
-const {s3, Bucket, typeOf, validName, originalKey, streamPrefix, masterKey, posterKey, detailsPrefix, infoKey, subtitlesKey, uploadPrefix, uploadKey, chunkKey, isMissing, exists, readText, listObjects, listMovies} = require("./bucket");
+const {s3, Bucket, typeOf, validName, originalKey, streamPrefix, masterKey, posterKey, detailsPrefix, infoKey, coverKey, subtitlesKey, uploadPrefix, uploadKey, chunkKey, isMissing, exists, readText, listObjects, listMovies} = require("./bucket");
+const {fetchCover} = require("./cover");
 
 const MB = 1024 * 1024;
 const LINK_SECONDS = 12 * 60 * 60;
@@ -109,7 +110,7 @@ app.get("/api/movies/link", checkName, route(async (req, res) =>
 // The redirect is cached so a card keeps the same picture address, and the browser its copy of the picture
 app.get("/api/movies/poster", checkName, route(async (req, res) =>
 {
-    const url = await getSignedUrl(s3, new GetObjectCommand({Bucket, Key: posterKey(req.movie)}), {expiresIn: LINK_SECONDS});
+    const url = await getSignedUrl(s3, new GetObjectCommand({Bucket, Key: (req.query.cover ? coverKey : posterKey)(req.movie)}), {expiresIn: LINK_SECONDS});
     res.set("Cache-Control", "private, max-age=3600").redirect(url);
 }));
 
@@ -237,6 +238,7 @@ app.post("/api/uploads/complete", checkUpload, route(async (req, res) =>
     await s3.send(new CompleteMultipartUploadCommand({Bucket, Key, UploadId, MultipartUpload: {Parts}}));
     tellConverter("movie");
     res.status(204).end();
+    saveCovers();
 
     // The movie is safe by now, and whatever this leaves behind is cleared at the next start
     deleteUpload(uploadId).catch(err => console.log("Could not delete chunks: " + err.message));
@@ -338,6 +340,28 @@ const clearOldUploads = async () =>
     for (const [uploadId, date] of newest) if (isOld(date)) await deleteUpload(uploadId);
 };
 
+// Official posters for movies that don't have one yet. A movie TMDB doesn't know is tried again after a restart
+const noCover = new Set();
+const saveCovers = async () =>
+{
+    if (!process.env.TMDB_TOKEN) return;
+    try
+    {
+        for (const {name, uploadId, title, cover} of await listMovies())
+        {
+            const id = uploadId || name;
+            if (cover || noCover.has(id)) continue;
+            const Body = await fetchCover(title);
+            if (Body) await s3.send(new PutObjectCommand({Bucket, Key: coverKey(name), Body, ContentType: "image/jpeg"}));
+            else noCover.add(id);
+        }
+    }
+    catch (err)
+    {
+        console.log("Could not get posters: " + err.message);
+    }
+};
+
 // Its own process at the lowest priority, so converting can't slow down or crash the website
 const startConverter = () =>
 {
@@ -365,6 +389,7 @@ if (require.main === module)
     if (converts)
     {
         startConverter();
+        saveCovers();
         setInterval(() => saveJobs().catch(err => console.log("Could not save the progress: " + err.message)), 5000);
     }
 }
