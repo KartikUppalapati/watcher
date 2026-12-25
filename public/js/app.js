@@ -197,12 +197,22 @@ const card = (movie, row) =>
     return made;
 };
 
+// Keeps the row's space while nothing has been started
+const emptyCards = () => Array.from({length: 6}, (_, index) =>
+{
+    const made = element("div", "card");
+    const picture = element("div", "art");
+    if (index === 0) picture.append(element("span", "state", "Movies you start show up here"));
+    made.append(picture, element("span", "name", "\u00a0"), element("span", "detail", "\u00a0"));
+    return made;
+});
+
 const section = (name, list) =>
 {
     const made = element("section");
     const row = element("div", "row");
     row.dataset.row = name;
-    row.append(...list.map(movie => card(movie, name)));
+    row.append(...(list.length ? list.map(movie => card(movie, name)) : emptyCards()));
     made.append(element("h2", "", name), row);
     return made;
 };
@@ -217,7 +227,7 @@ const sections = () =>
     // In a small library this row would only repeat the ones below it
     const rows = [["Continue watching", watching.slice(0, 20)], ["Recently added", movies.length > NEW_COUNT ? newest : []],
         ...tags.map(tag => [tag, movies.filter(movie => movie.tags.includes(tag))]), [tags.length ? "Other" : "All movies", movies.filter(movie => !movie.tags.length)]];
-    return rows.filter(([, list]) => list.length).map(([name, list]) => section(name, list));
+    return rows.filter(([name, list]) => list.length || name === "Continue watching").map(([name, list]) => section(name, list));
 };
 
 const render = () =>
@@ -230,7 +240,7 @@ const render = () =>
     const scrolled = new Map([...document.querySelectorAll("[data-row]")].map(row => [row.dataset.row, row.scrollLeft]));
 
     $("home").className = wanted ? "grid" : "";
-    $("home").replaceChildren(...(wanted ? found.map(movie => card(movie, "Results")) : movies.length ? sections() : []));
+    $("home").replaceChildren(...(wanted ? found.map(movie => card(movie, "Results")) : sections()));
     $("empty").hidden = found.length > 0;
     $("empty").textContent = movies.length ? "No matches" : "No movies yet. Upload one to get started.";
 

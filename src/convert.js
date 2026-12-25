@@ -11,7 +11,8 @@ const {Upload} = require("@aws-sdk/lib-storage");
 const {GetObjectCommand} = require("@aws-sdk/client-s3");
 const {s3, Bucket, originalKey, streamPrefix, infoKey, uploadKey, chunkKey, isMissing, exists, readText, listObjects, listMovies} = require("./bucket");
 
-const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
+// A path copied from another computer would otherwise stop every conversion
+const FFMPEG = fs.existsSync(process.env.FFMPEG_PATH || "") ? process.env.FFMPEG_PATH : "ffmpeg";
 const FFPROBE = path.join(path.dirname(FFMPEG), "ffprobe");
 
 const LEVELS = [
