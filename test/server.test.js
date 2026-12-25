@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 Object.assign(process.env, {BUCKET_ENDPOINT: "http://127.0.0.1:9", BUCKET_NAME: "test", BUCKET_ACCESS_KEY_ID: "id", BUCKET_SECRET_ACCESS_KEY: "secret", APP_PASSWORD: "viewer-pass", ADMIN_PASSWORD: "admin-pass"});
-const {app, signPlaylist, toVtt} = require("../src/server");
+const {app, signPlaylist, toVtt, currentJobs} = require("../src/server");
 const {validName} = require("../src/bucket");
 
 let base, server;
@@ -98,4 +98,11 @@ test("playlists get signed links for the header and every segment", () =>
 {
     const signed = signPlaylist('#EXT-X-MAP:URI="720p.m4s",BYTERANGE="9@0"\n#EXTINF:6,\n720p.m4s\n', {"720p.m4s": "https://x/?a=$&b"});
     assert.equal(signed, '#EXT-X-MAP:URI="https://x/?a=$&b",BYTERANGE="9@0"\n#EXTINF:6,\nhttps://x/?a=$&b\n');
+});
+
+test("old progress is dropped but failures stay", () =>
+{
+    const jobs = {a: {percent: 40}, b: {failed: "This file can't be converted"}};
+    assert.deepEqual(currentJobs(jobs, new Date()), jobs);
+    assert.deepEqual(currentJobs(jobs, new Date(Date.now() - 2 * 60 * 1000)), {b: jobs.b});
 });

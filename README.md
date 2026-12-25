@@ -56,6 +56,7 @@ The converter needs a current ffmpeg. Set `FFMPEG_PATH` in `.env` if an older co
 ```
 originals/NAME                  the uploaded file
 chunks/UPLOAD_ID/               chunks of an upload in progress, deleted once it's joined
+converting.json                 how far each conversion is, so a copy running elsewhere can show it
 details/NAME/info.json          the title and categories
 details/NAME/subtitles.vtt      subtitles, if any were added
 streams/NAME/                   streaming copies and poster.jpg, made by the converter

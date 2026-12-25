@@ -197,22 +197,21 @@ const card = (movie, row) =>
     return made;
 };
 
-// Keeps the row's space while nothing has been started
-const emptyCards = () => Array.from({length: 6}, (_, index) =>
+// An invisible card, so the row keeps its space while nothing has been started
+const emptyCard = () =>
 {
     const made = element("div", "card");
-    const picture = element("div", "art");
-    if (index === 0) picture.append(element("span", "state", "Movies you start show up here"));
-    made.append(picture, element("span", "name", "\u00a0"), element("span", "detail", "\u00a0"));
+    made.style.visibility = "hidden";
+    made.append(element("div", "art"), element("span", "name", "\u00a0"), element("span", "detail", "\u00a0"));
     return made;
-});
+};
 
 const section = (name, list) =>
 {
     const made = element("section");
     const row = element("div", "row");
     row.dataset.row = name;
-    row.append(...(list.length ? list.map(movie => card(movie, name)) : emptyCards()));
+    row.append(...(list.length ? list.map(movie => card(movie, name)) : [emptyCard()]));
     made.append(element("h2", "", name), row);
     return made;
 };
@@ -260,12 +259,12 @@ const showLibrary = () =>
     $("library").hidden = false;
 };
 
-// Every load plans the next one, sooner while something is converting so its progress moves
+// Every load plans the next one, sooner while a movie isn't ready so its progress or failure is never old
 let nextLoad;
 const planLoad = () =>
 {
     clearTimeout(nextLoad);
-    nextLoad = setTimeout(refresh, Object.values(converting).some(state => !state.failed) ? 5000 : 60 * 1000);
+    nextLoad = setTimeout(refresh, Object.keys(converting).length ? 5000 : 60 * 1000);
 };
 
 const load = async () =>

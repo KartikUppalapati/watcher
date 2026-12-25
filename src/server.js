@@ -90,8 +90,9 @@ app.get("/api/movies", route(async (req, res) =>
     // The page shows whether the bucket is reachable, so this failure needs its own status
     const movies = await listMovies().catch(err => console.log("Bucket: " + err.message));
     if (!movies) return res.status(502).json({error: "Can't reach the bucket."});
+    const jobs = converts ? converting : await savedJobs();
     res.json({admin: req.role === "admin", movies, converting: Object.fromEntries(movies.filter(movie => !movie.ready).map(movie =>
-        [movie.name, converter ? converting[movie.uploadId || movie.name] : {failed: "The converter isn't running"}]))});
+        [movie.name, converts && !converter ? {failed: "The converter stopped. It starts again within a minute"} : jobs[movie.uploadId || movie.name] || null]))});
 }));
 
 app.get("/api/movies/link", checkName, route(async (req, res) =>
@@ -261,10 +262,43 @@ app.get("/stream/:name/:playlist(master|1080p|720p|480p).m3u8", checkName, route
     res.type("application/vnd.apple.mpegurl").send(signPlaylist(playlist, {[file]: url}));
 }));
 
+// Only on Railway: a second converter on a laptop would work on the same bucket and mix up the files
+const converts = Object.keys(process.env).some(name => name.startsWith("RAILWAY_"));
+
 // The converter also looks by itself now and then, so a message lost while it restarts only costs time
 let converter = null;
 let converting = {};
 const tellConverter = message => converter?.connected && converter.send(message);
+
+// Saved in the bucket so a copy of the website that doesn't convert can show the progress too
+const PROGRESS_KEY = "converting.json";
+let savedText;
+const saveJobs = async () =>
+{
+    // Written again while something converts, even if unchanged, because its age shows that the converter still runs
+    const Body = JSON.stringify(converting);
+    if (Body === savedText && Object.values(converting).every(job => job.failed)) return;
+    await s3.send(new PutObjectCommand({Bucket, Key: PROGRESS_KEY, Body, ContentType: "application/json"}));
+    savedText = Body;
+};
+
+// Progress that stopped being saved means the converter stopped, but a failure stays true
+const currentJobs = (jobs, savedAt) => Date.now() - savedAt < 60 * 1000 ? jobs : Object.fromEntries(Object.entries(jobs).filter(([, job]) => job.failed));
+
+const savedJobs = async () =>
+{
+    try
+    {
+        const {Body, LastModified} = await s3.send(new GetObjectCommand({Bucket, Key: PROGRESS_KEY}));
+        return currentJobs(JSON.parse(await Body.transformToString()), LastModified);
+    }
+    catch (err)
+    {
+        // The movies matter more than their progress
+        if (!isMissing(err)) console.log("Could not read the progress: " + err.message);
+        return {};
+    }
+};
 
 // Not found (anything no route above matched)
 app.use((req, res) =>
@@ -282,7 +316,7 @@ app.use((errorInRoute, req, res, next) =>
 });
 
 // Exported for tests
-module.exports = {app, signPlaylist, toVtt};
+module.exports = {app, signPlaylist, toVtt, currentJobs};
 
 // Abandoned uploads still cost storage. Joins that never finished aren't listed as files
 // shortcut: clears at most 1000 unfinished joins per start, add paging if that many ever pile up
@@ -328,6 +362,9 @@ if (require.main === module)
     console.log("Server started " + port + "!");
     clearOldUploads().catch(err => console.log("Could not clear old uploads: " + err.message));
 
-    // Only on Railway: a second converter on a laptop would work on the same bucket and mix up the files
-    if (Object.keys(process.env).some(name => name.startsWith("RAILWAY_"))) startConverter();
+    if (converts)
+    {
+        startConverter();
+        setInterval(() => saveJobs().catch(err => console.log("Could not save the progress: " + err.message)), 5000);
+    }
 }

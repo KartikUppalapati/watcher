@@ -50,7 +50,7 @@ main { padding: 24px 0 96px; }
 #empty { padding: 12vh 20px; text-align: center; color: var(--muted); }
 
 .art { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: var(--fill); }
-.state { display: grid; gap: 2px; width: 100%; padding: 12px; text-align: center; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.state { display: grid; gap: 2px; width: 100%; padding: 12px; text-align: center; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .state strong { font-weight: 600; color: var(--text); }
 .state.failed strong { color: var(--danger); }
 .state progress { width: 100%; max-width: 140px; margin: 6px auto 0; background: var(--line); }
@@ -58,10 +58,10 @@ main { padding: 24px 0 96px; }
 
 section > h2 { padding: 0 var(--side); }
 .row { display: flex; gap: 14px; margin-bottom: 20px; padding: 12px var(--side); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: var(--side); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.row .card { flex: 0 0 clamp(180px, 19vw, 260px); scroll-snap-align: start; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 42vw), 1fr)); gap: 24px 14px; padding: 0 var(--side); }
+.row .card { flex: 0 0 clamp(150px, 13vw, 200px); scroll-snap-align: start; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 42vw), 1fr)); gap: 24px 14px; padding: 0 var(--side); }
 .card { min-width: 0; display: flex; flex-direction: column; text-align: left; border-radius: 8px; }
-.card .art { width: 100%; }
+.card .art { width: 100%; aspect-ratio: 4 / 5; }
 .card > .name { margin-top: 8px; font-size: 15px; }
 .card > .detail { font-size: 13px; }
 .watched { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgb(255 255 255 / .7); }
@@ -125,7 +125,7 @@ progress::-moz-progress-bar { background: var(--accent); }
     #navbar { flex-wrap: wrap; }
     #search { order: 1; width: 100%; }
     main { padding-top: 16px; }
-    .row .card { flex-basis: 44vw; }
+    .row .card { flex-basis: 38vw; }
     .sheet { width: 100vw; max-width: none; max-height: 92dvh; margin: auto 0 0; border-radius: 14px 14px 0 0; padding-bottom: env(safe-area-inset-bottom); }
     #quality { width: 100%; margin-left: 8px; }
     #quality button { flex: 1; padding: 0; min-height: 36px; }

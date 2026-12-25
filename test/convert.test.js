@@ -5,7 +5,7 @@ const os = require("node:os");
 const {EventEmitter} = require("node:events");
 const path = require("node:path");
 const {spawnSync} = require("node:child_process");
-const {FFMPEG, levelsFor, ffmpegArgs, canStream, readProgress} = require("../src/convert");
+const {FFMPEG, levelsFor, ffmpegArgs, posterArgs, canStream, readProgress, reasonFor} = require("../src/convert");
 
 const names = (width, height) => levelsFor(width, height).map(level => level.name).join(" ");
 
@@ -69,9 +69,18 @@ for (const hasAudio of [true, false]) test("ffmpeg makes complete streams " + (h
             const [size, start] = segments.at(-1);
             assert.equal(start + size, fs.statSync(path.join(folder, level + ".m4s")).size);
         }
+        run(posterArgs(folder, {name: "720p"}, 13));
+        assert.ok(fs.statSync(path.join(folder, "poster.jpg")).size > 0);
     }
     finally
     {
         fs.rmSync(folder, {recursive: true, force: true});
     }
+});
+
+test("a failure says what went wrong", () =>
+{
+    assert.equal(reasonFor({code: 228, stderr: "[hls] failed\nout.m4s: No space left on device\n"}), "The server ran out of disk space");
+    assert.equal(reasonFor({code: 1, stderr: "warning\ninput: Invalid data found when processing input\n"}), "Can't be converted: input: Invalid data found when processing input");
+    assert.equal(reasonFor(new Error("no video in this file")), "Can't be converted: no video in this file");
 });

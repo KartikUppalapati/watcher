@@ -57,8 +57,9 @@ const probe = async (file) =>
     };
 };
 
+// Read from the .m4s because ffmpeg before version 9 can't jump ahead in our .m3u8 files (seen in 5.0, 6.0 and 7.1)
 // The thumbnail filter picks a typical frame, which avoids black ones. A fifth of the way in is past the opening titles
-const posterArgs = (output, level, duration) => ["-v", "error", "-nostdin", "-y", "-ss", String(duration / 5), "-i", path.join(output, level.name + ".m3u8"),
+const posterArgs = (output, level, duration) => ["-v", "error", "-nostdin", "-y", "-ss", String(duration / 5), "-i", path.join(output, level.name + ".m4s"),
     "-vf", "thumbnail=100,scale=w='min(iw,1280)':h=-2", "-frames:v", "1", "-q:v", "4", path.join(output, "poster.jpg")];
 
 const CONTENT_TYPES = {".m4s": "video/mp4", ".jpg": "image/jpeg", ".m3u8": "application/vnd.apple.mpegurl"};
@@ -168,7 +169,9 @@ const makeStreams = async (input, output, {video, hasAudio, duration}, onProgres
         await converting.catch(() => {});
     }
     onProgress({saving: true});
-    await run(FFMPEG, posterArgs(output, levels[0], duration));
+
+    // A missing picture isn't worth losing the whole conversion
+    await run(FFMPEG, posterArgs(output, levels[0], duration)).catch(err => console.log("Could not make a picture: " + err.message));
 };
 
 const saveStreams = async (name, output) =>
@@ -255,7 +258,11 @@ const reasonFor = (err) =>
 {
     if (err.code === "ENOENT") return "ffmpeg isn't installed on the server";
     if (err.signal === "SIGKILL") return "The server ran out of memory";
-    return "This file can't be converted";
+    const reason = (err.stderr || err.message).trim();
+    if (err.code === "ENOSPC" || /no space left/i.test(reason)) return "The server ran out of disk space";
+
+    // Only the last line, because ffmpeg repeats itself and the card is small
+    return "Can't be converted: " + reason.split("\n").pop().slice(0, 150);
 };
 
 const startJob = (id, name, work, isFinal) =>
@@ -299,7 +306,7 @@ const startJobs = async () =>
     }
 };
 
-module.exports = {FFMPEG, levelsFor, ffmpegArgs, canStream, readProgress};
+module.exports = {FFMPEG, levelsFor, ffmpegArgs, posterArgs, canStream, readProgress, reasonFor};
 
 if (require.main === module) (async () =>
 {
