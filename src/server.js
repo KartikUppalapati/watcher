@@ -90,7 +90,8 @@ app.get("/api/movies", route(async (req, res) =>
     // The page shows whether the bucket is reachable, so this failure needs its own status
     const movies = await listMovies().catch(err => console.log("Bucket: " + err.message));
     if (!movies) return res.status(502).json({error: "Can't reach the bucket."});
-    res.json({admin: req.role === "admin", movies: movies.map(movie => ({...movie, converting: !movie.ready && converting.has(movie.uploadId || movie.name)}))});
+    res.json({admin: req.role === "admin", movies, converting: Object.fromEntries(movies.filter(movie => !movie.ready).map(movie =>
+        [movie.name, converter ? converting[movie.uploadId || movie.name] : {failed: "The converter isn't running"}]))});
 }));
 
 app.get("/api/movies/link", checkName, route(async (req, res) =>
@@ -262,7 +263,7 @@ app.get("/stream/:name/:playlist(master|1080p|720p|480p).m3u8", checkName, route
 
 // The converter also looks by itself now and then, so a message lost while it restarts only costs time
 let converter = null;
-let converting = new Set();
+let converting = {};
 const tellConverter = message => converter?.connected && converter.send(message);
 
 // Not found (anything no route above matched)
@@ -309,10 +310,11 @@ const startConverter = () =>
     converter = fork(path.join(__dirname, "convert.js"));
     converter.on("spawn", () => os.setPriority(converter.pid, os.constants.priority.PRIORITY_LOW));
     converter.on("error", err => console.log("Converter: " + err.message));
-    converter.on("message", jobs => converting = new Set(jobs));
+    converter.on("message", jobs => converting = jobs);
     converter.on("exit", () =>
     {
-        converting.clear();
+        converter = null;
+        converting = {};
         console.log("Converter stopped, starting it again in a minute");
         setTimeout(startConverter, 60 * 1000);
     });

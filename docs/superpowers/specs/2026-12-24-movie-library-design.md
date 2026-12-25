@@ -49,7 +49,8 @@ Converting:
 
 **Browser** (`public/`): light mode only, a minimal iOS take on the Netflix home screen.
 - Top bar with bucket status, search and Upload.
-- Large card for the last watched movie, or the newest. Then rows: Continue Watching, Recently Added, one per category.
+- Rows of small cards: Continue watching always first, then Recently added once there are more than 10 movies, then one per category.
+- A movie without streaming copies shows its state on the card: percentage and time left, or why it failed.
 - Upload pop-up: movie file, name, categories, optional SRT or VTT subtitles.
 - Continue Watching shows the time each movie was left at and resumes there. It is kept per browser. A movie leaves the row after 95%.
 - Player with a quality control and subtitles. An unconverted movie plays its original if the browser can, otherwise the player says so and offers the download.

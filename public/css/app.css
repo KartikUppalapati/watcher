@@ -50,15 +50,13 @@ main { padding: 24px 0 96px; }
 #empty { padding: 24vh 20px; text-align: center; color: var(--muted); }
 
 .art { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: var(--fill); }
+.state { display: grid; gap: 2px; width: 100%; padding: 12px; text-align: center; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.state strong { font-weight: 600; color: var(--text); }
+.state.failed strong { color: var(--danger); }
+.state progress { width: 100%; max-width: 140px; margin: 6px auto 0; background: var(--line); }
 .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; margin: 0 var(--side) 40px; }
-.open { grid-column: 1 / -1; border-radius: 16px; }
-.hero .art { width: 100%; aspect-ratio: 21 / 9; max-height: 62vh; border-radius: 16px; }
-.hero h2 { font-size: 28px; font-weight: 700; }
-.hero .primary { border-radius: 22px; }
-
-section > h2:first-child { padding: 0 var(--side); }
+section > h2 { padding: 0 var(--side); }
 .row { display: flex; gap: 14px; margin-bottom: 20px; padding: 12px var(--side); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: var(--side); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .row .card { flex: 0 0 clamp(180px, 19vw, 260px); scroll-snap-align: start; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 42vw), 1fr)); gap: 24px 14px; padding: 0 var(--side); }
@@ -68,8 +66,6 @@ section > h2:first-child { padding: 0 var(--side); }
 .card > .detail { font-size: 13px; }
 .watched { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgb(255 255 255 / .7); }
 .watched div { height: 100%; background: var(--tint); }
-
-.skeleton { display: block; aspect-ratio: 21 / 9; max-height: 62vh; border-radius: 16px; background: var(--fill); }
 
 .sheet { width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 0; border-radius: 14px; background: #fff; color: var(--text); overflow: auto; }
 .sheet::backdrop { background: rgb(0 0 0 / .35); }
@@ -108,7 +104,7 @@ section > h2:first-child { padding: 0 var(--side); }
 #uploads .name { flex: 1; }
 #uploads .icon { color: var(--muted); }
 progress { width: calc(100% - 12px); height: 4px; appearance: none; border: 0; border-radius: 2px; overflow: hidden; background: var(--fill); }
-progress::-webkit-progress-bar { background: var(--fill); }
+progress::-webkit-progress-bar { background: var(--line); }
 progress::-webkit-progress-value { background: var(--accent); }
 progress::-moz-progress-bar { background: var(--accent); }
 
@@ -129,9 +125,6 @@ progress::-moz-progress-bar { background: var(--accent); }
     #navbar { flex-wrap: wrap; }
     #search { order: 1; width: 100%; }
     main { padding-top: 16px; }
-    .hero { gap: 12px; margin-bottom: 32px; }
-    .hero .art, .skeleton { aspect-ratio: 16 / 10; }
-    .hero h2 { font-size: 22px; }
     .row .card { flex-basis: 44vw; }
     .sheet { width: 100vw; max-width: none; max-height: 92dvh; margin: auto 0 0; border-radius: 14px 14px 0 0; padding-bottom: env(safe-area-inset-bottom); }
     #quality { width: 100%; margin-left: 8px; }

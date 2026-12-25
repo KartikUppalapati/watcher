@@ -4,6 +4,7 @@ const TRIES = 8;
 const CATEGORIES = ["Action", "Comedy", "Documentary", "Drama", "Family", "Horror", "Romance", "Sci-Fi", "Thriller"];
 
 let movies = [];
+let converting = {};
 let admin = false;
 let loaded = false;
 let hls = null;
@@ -117,6 +118,34 @@ $("login").onsubmit = async (event) =>
 };
 
 // Home
+const leftText = (seconds) =>
+{
+    const minutes = Math.ceil(seconds / 60);
+    if (minutes <= 1) return "About a minute left";
+    return (minutes < 60 ? minutes + " min" : Math.floor(minutes / 60) + " hr " + minutes % 60 + " min") + " left";
+};
+
+const showState = (made) =>
+{
+    const state = converting[made.dataset.converting];
+    const [title, detail] = !state ? ["Waiting to convert"]
+        : state.failed ? ["Failed", state.failed]
+        : state.saving ? ["Almost ready"]
+
+        // The first percent is too early to guess the time from
+        : state.percent > 0 ? [`Converting ${state.percent}%`, leftText(state.secondsLeft)] : ["Converting"];
+
+    made.classList.toggle("failed", Boolean(state?.failed));
+    made.replaceChildren(element("strong", "", title), element("span", "", detail));
+    if (state && !state.failed)
+    {
+        const done = element("progress");
+        done.setAttribute("aria-label", "Converting");
+        done.value = state.saving ? 1 : (state.percent || 0) / 100;
+        made.append(done);
+    }
+};
+
 const art = (movie) =>
 {
     const made = element("div", "art");
@@ -129,7 +158,13 @@ const art = (movie) =>
         image.onerror = () => image.remove();
         made.append(image);
     }
-    else made.append(element("span", "detail", movie.ready ? "" : movie.converting ? "Converting" : "Waiting to convert"));
+    else if (!movie.ready)
+    {
+        const state = element("div", "state");
+        state.dataset.converting = movie.name;
+        showState(state);
+        made.append(state);
+    }
     return made;
 };
 
@@ -172,22 +207,6 @@ const section = (name, list) =>
     return made;
 };
 
-const hero = (movie) =>
-{
-    const made = element("section", "hero");
-    const picture = element("button", "open");
-    picture.setAttribute("aria-label", "About " + movie.title);
-    picture.append(art(movie));
-    picture.onclick = () => openSheet(movie);
-
-    const play = element("button", "primary");
-    play.dataset.key = "hero";
-    play.append(icon("play"), playLabel(movie));
-    play.onclick = () => openPlayer(movie);
-    made.append(picture, element("h2", "name", movie.title), play);
-    return made;
-};
-
 const NEW_COUNT = 10;
 const sections = () =>
 {
@@ -198,7 +217,7 @@ const sections = () =>
     // In a small library this row would only repeat the ones below it
     const rows = [["Continue watching", watching.slice(0, 20)], ["Recently added", movies.length > NEW_COUNT ? newest : []],
         ...tags.map(tag => [tag, movies.filter(movie => movie.tags.includes(tag))]), [tags.length ? "Other" : "All movies", movies.filter(movie => !movie.tags.length)]];
-    return [hero(watching[0] || newest[0]), ...rows.filter(([, list]) => list.length).map(([name, list]) => section(name, list))];
+    return rows.filter(([, list]) => list.length).map(([name, list]) => section(name, list));
 };
 
 const render = () =>
@@ -231,6 +250,14 @@ const showLibrary = () =>
     $("library").hidden = false;
 };
 
+// Every load plans the next one, sooner while something is converting so its progress moves
+let nextLoad;
+const planLoad = () =>
+{
+    clearTimeout(nextLoad);
+    nextLoad = setTimeout(refresh, Object.values(converting).some(state => !state.failed) ? 5000 : 60 * 1000);
+};
+
 const load = async () =>
 {
     let result;
@@ -242,6 +269,7 @@ const load = async () =>
     {
         if (err.status !== 401)
         {
+            planLoad();
             showStatus("failed", err.status === 502 ? "Can't reach the bucket" : "Can't reach the website");
             if (err.status === 502) showLibrary();
             document.querySelectorAll(".skeleton").forEach(made => made.remove());
@@ -250,6 +278,11 @@ const load = async () =>
     }
 
     showStatus("connected", "Connected to bucket");
+
+    // Changed in place, because redrawing the whole page every few seconds would flicker
+    converting = result.converting;
+    planLoad();
+    for (const state of document.querySelectorAll("[data-converting]")) showState(state);
 
     result.movies.sort((a, b) => a.title.localeCompare(b.title, undefined, {numeric: true}));
     showLibrary();
@@ -269,7 +302,7 @@ const refresh = () =>
     if (!document.hidden && !$("library").hidden) load().catch(() => {});
 };
 document.addEventListener("visibilitychange", refresh);
-setInterval(refresh, 60 * 1000);
+
 
 // Movie sheet
 const openSheet = (movie) =>
@@ -617,5 +650,12 @@ window.addEventListener("beforeunload", event => pending && event.preventDefault
 
 // Start
 $("library").hidden = false;
-$("home").append(element("div", "hero skeleton"));
+const placeholders = element("div", "row skeleton");
+for (let i = 0; i < 6; i++)
+{
+    const made = element("div", "card");
+    made.append(element("div", "art"));
+    placeholders.append(made);
+}
+$("home").append(placeholders);
 load().catch(() => {});

@@ -2,9 +2,10 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const os = require("node:os");
+const {EventEmitter} = require("node:events");
 const path = require("node:path");
 const {spawnSync} = require("node:child_process");
-const {FFMPEG, levelsFor, ffmpegArgs, canStream} = require("../src/convert");
+const {FFMPEG, levelsFor, ffmpegArgs, canStream, readProgress} = require("../src/convert");
 
 const names = (width, height) => levelsFor(width, height).map(level => level.name).join(" ");
 
@@ -29,6 +30,20 @@ test("only files with their index first are converted during upload", () =>
     assert.ok(!canStream("a.MP4", Buffer.concat([box("ftyp", 32), box("mdat", 100)])));
     assert.ok(!canStream("a.mov", Buffer.alloc(64)));
     assert.ok(canStream("a.mkv", Buffer.alloc(64)));
+});
+
+test("progress comes from the newest time ffmpeg printed", () =>
+{
+    const stdout = new EventEmitter();
+    const seen = [];
+    readProgress(stdout, 200, progress => seen.push(progress.percent));
+    stdout.emit("data", "out_time_us=N/A\nprogress=continue\n");
+    stdout.emit("data", "out_time_us=10000000\nprogress=continue\nout_time_us=50000000\nprogress=continue\n");
+    assert.deepEqual(seen, [25]);
+
+    // Some files don't say how long they are
+    readProgress(stdout, 0, () => assert.fail());
+    stdout.emit("data", "out_time_us=50000000\n");
 });
 
 const hasFfmpeg = !spawnSync(FFMPEG, ["-version"]).error;

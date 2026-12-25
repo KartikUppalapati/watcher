@@ -136,11 +136,26 @@ const readChunk = ({name, size, partSize, uploadId}, number) => waitFor(async ()
     if (!await exists(uploadKey(uploadId)) && !await isFinished(name, uploadId)) throw new Error("the upload was cancelled");
 });
 
-const makeStreams = async (input, output, {video, hasAudio, duration}, chunks) =>
+// ffmpeg prints how far into the movie it is about twice a second
+const readProgress = (stdout, duration, onProgress) =>
+{
+    const start = Date.now();
+    let last = 0;
+    stdout.on("data", (text) =>
+    {
+        const done = Number(/.*out_time_us=(\d+)/s.exec(text)?.[1]) / 1e6 / duration;
+        if (!(done > 0 && done <= 1) || Date.now() - last < 2000) return;
+        last = Date.now();
+        onProgress({percent: Math.floor(done * 100), secondsLeft: Math.round((last - start) / 1000 * (1 - done) / done)});
+    });
+};
+
+const makeStreams = async (input, output, {video, hasAudio, duration}, onProgress, chunks) =>
 {
     const levels = levelsFor(video.width, video.height);
     await fs.promises.mkdir(output);
-    const converting = run(FFMPEG, ffmpegArgs(input, output, levels, hasAudio), {maxBuffer: 64 * 1024 * 1024});
+    const converting = run(FFMPEG, ["-progress", "pipe:1", ...ffmpegArgs(input, output, levels, hasAudio)], {maxBuffer: 64 * 1024 * 1024});
+    readProgress(converting.child.stdout, duration, onProgress);
     try
     {
         // One chunk is read ahead at most, because each is held in memory
@@ -151,6 +166,7 @@ const makeStreams = async (input, output, {video, hasAudio, duration}, chunks) =
         converting.child.kill("SIGKILL");
         await converting.catch(() => {});
     }
+    onProgress({saving: true});
     await run(FFMPEG, posterArgs(output, levels[0], duration));
 };
 
@@ -182,7 +198,7 @@ const inFolder = async (work) =>
 };
 
 // Converts while the browser is still sending
-const convertUpload = uploadId => inFolder(async (input, output) =>
+const convertUpload = (uploadId, onProgress) => inFolder(async (input, output) =>
 {
     const upload = {...JSON.parse(await readText(uploadKey(uploadId))), uploadId};
     const {name, size, partSize} = upload;
@@ -199,13 +215,13 @@ const convertUpload = uploadId => inFolder(async (input, output) =>
         yield first;
         for (let number = 2; number <= Math.ceil(size / partSize); number++) yield await readChunk(upload, number);
     };
-    await makeStreams("pipe:0", output, details, chunks());
+    await makeStreams("pipe:0", output, details, onProgress, chunks());
     await waitFor(() => isFinished(name, uploadId));
     await saveStreams(name, output);
 });
 
 // Converts a movie that is already complete
-const convertMovie = ({name, uploadId}) => inFolder(async (input, output) =>
+const convertMovie = ({name, uploadId}, onProgress) => inFolder(async (input, output) =>
 {
     console.log("Converting " + name);
     const object = await s3.send(new GetObjectCommand({Bucket, Key: originalKey(name)}));
@@ -214,7 +230,7 @@ const convertMovie = ({name, uploadId}) => inFolder(async (input, output) =>
     {
         const details = await probe(input);
         if (!details.video) throw new Error("no video in this file");
-        await makeStreams(input, output, details);
+        await makeStreams(input, output, details, onProgress);
     }
     catch (err)
     {
@@ -227,18 +243,30 @@ const convertMovie = ({name, uploadId}) => inFolder(async (input, output) =>
 
 // Each conversion uses about 600 MB of memory. A slow upload holds its place while it waits for chunks
 const MAX_JOBS = 3;
-const jobs = new Set();
+const jobs = new Map();
 const given = new Set();
 
-// The server shows which movies are being worked on
-const reportJobs = () => process.send?.([...jobs]);
+// The website shows how far each one is
+const failures = new Map();
+const reportJobs = () => process.send?.(Object.fromEntries([...failures, ...jobs]));
+
+const reasonFor = (err) =>
+{
+    if (err.code === "ENOENT") return "ffmpeg isn't installed on the server";
+    if (err.signal === "SIGKILL") return "The server ran out of memory";
+    return "This file can't be converted";
+};
 
 const startJob = (id, name, work, isFinal) =>
 {
     if (jobs.size >= MAX_JOBS || jobs.has(id) || given.has(id + isFinal)) return;
-    jobs.add(id);
-    reportJobs();
-    work().then(() =>
+    const onProgress = (progress) =>
+    {
+        jobs.set(id, progress);
+        reportJobs();
+    };
+    onProgress({});
+    work(onProgress).then(() =>
     {
         jobs.delete(id);
         reportJobs();
@@ -247,6 +275,7 @@ const startJob = (id, name, work, isFinal) =>
     {
         console.log(`Could not convert ${name}: ${err.message}`);
         jobs.delete(id);
+        if (isFinal && err.unreadable) failures.set(id, {failed: reasonFor(err)});
         reportJobs();
 
         // A complete movie is tried again after a network failure, at the next regular check so it doesn't retry nonstop
@@ -261,15 +290,15 @@ const startJob = (id, name, work, isFinal) =>
 const startJobs = async () =>
 {
     // Movies first: one could otherwise wait behind uploads that keep coming
-    for (const movie of (await listMovies()).filter(movie => !movie.ready)) startJob(movie.uploadId || movie.name, movie.name, () => convertMovie(movie), true);
+    for (const movie of (await listMovies()).filter(movie => !movie.ready)) startJob(movie.uploadId || movie.name, movie.name, onProgress => convertMovie(movie, onProgress), true);
     for (const {Key} of await listObjects("chunks/"))
     {
         const [, uploadId, file] = Key.split("/");
-        if (file === "upload.json") startJob(uploadId, "upload " + uploadId, () => convertUpload(uploadId), false);
+        if (file === "upload.json") startJob(uploadId, "upload " + uploadId, onProgress => convertUpload(uploadId, onProgress), false);
     }
 };
 
-module.exports = {FFMPEG, levelsFor, ffmpegArgs, canStream, convertUpload};
+module.exports = {FFMPEG, levelsFor, ffmpegArgs, canStream, readProgress};
 
 if (require.main === module) (async () =>
 {
