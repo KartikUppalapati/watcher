@@ -1,32 +1,90 @@
 <!DOCTYPE html>
 <html lang="en">
     <head>
-        <title>Hello World</title>
+        <title>Movies</title>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-
-        <!-- GOOGLE FONTS -->
-        <link href="/plugins/google-fonts/fonts.css" rel="stylesheet">
-        <link href="/plugins/material/css/materialdesignicons.min.css" rel="stylesheet">
-
-        <!-- MONO CSS -->
-        <link rel="stylesheet" href="/css/dashboard.css">
-
-        <!-- FAVICON -->
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="color-scheme" content="light">
         <link href="/images/favicon.ico" rel="shortcut icon">
+        <link href="/css/app.css" rel="stylesheet">
     </head>
 
-    <body class="bg-light-gray" id="body">
-        <div class="container d-flex align-items-center justify-content-center" style="min-height: 100vh">
-            <div class="card card-default text-center">
-                <div class="card-body px-5 py-5">
-                    <h1 class="text-dark mb-3">Hello World</h1>
-                    <p>The server is running.</p>
+    <body>
+        <svg hidden>
+            <symbol id="icon-play" viewBox="0 0 24 24"><path d="M8 5.5v13a.8.8 0 0 0 1.2.7l10.3-6.5a.8.8 0 0 0 0-1.4L9.2 4.8A.8.8 0 0 0 8 5.5z" fill="currentColor" stroke="none"/></symbol>
+            <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol>
+        </svg>
+
+        <form id="login" hidden>
+            <h1>Movies</h1>
+            <input id="password" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+            <button class="primary">Sign in</button>
+            <p id="loginError" role="alert"></p>
+        </form>
+
+        <div id="library" hidden>
+            <header id="navbar">
+                <div id="brand">
+                    <h1>Movies</h1>
+                    <p id="status" role="status">Connecting to bucket</p>
                 </div>
-            </div>
+                <input id="search" type="search" placeholder="Search" aria-label="Search movies">
+                <button id="upload" class="primary">Upload</button>
+            </header>
+            <main>
+                <p id="message" role="alert"></p>
+                <div id="home"></div>
+                <p id="empty" hidden></p>
+            </main>
+            <ul id="uploads" aria-label="Uploads"></ul>
         </div>
 
-        <script src="/plugins/jquery/jquery.min.js"></script>
-        <script src="/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+        <dialog id="sheet" class="sheet" aria-labelledby="sheetTitle">
+            <div id="sheetArt" class="art"></div>
+            <button id="sheetClose" class="icon" aria-label="Close"><svg aria-hidden="true"><use href="#icon-close"/></svg></button>
+            <div class="body">
+                <h2 id="sheetTitle"></h2>
+                <p id="sheetInfo" class="detail"></p>
+                <button id="sheetPlay" class="primary"></button>
+                <div id="sheetActions">
+                    <button id="sheetDownload" class="text">Download</button>
+                    <button id="sheetDelete" class="danger">Delete</button>
+                </div>
+                <p id="sheetError" role="alert"></p>
+            </div>
+        </dialog>
+
+        <dialog id="uploader" class="sheet" aria-labelledby="uploaderTitle">
+            <form id="uploadForm">
+                <div id="uploaderBar">
+                    <button id="uploaderClose" type="button" class="text">Cancel</button>
+                    <h2 id="uploaderTitle">New movie</h2>
+                    <button id="uploadSubmit" class="primary">Upload</button>
+                </div>
+                <p id="uploaderError" role="alert"></p>
+                <div class="group">
+                    <label class="field"><span>Name</span><input id="movieName" placeholder="Movie name" maxlength="200" autocomplete="off" required></label>
+                    <label class="field"><span>Movie</span><span id="movieLabel" class="name value"></span><input id="movieFile" type="file" accept=".mp4,.m4v,.mov,.webm,.mkv" aria-label="Movie file" required></label>
+                    <label class="field"><span>Subtitles</span><span id="subtitlesLabel" class="name value"></span><input id="subtitlesFile" type="file" accept=".srt,.vtt" aria-label="Subtitles file, optional"></label>
+                </div>
+                <div id="categories" role="group" aria-label="Categories">
+                    <div id="tags"></div>
+                    <input id="newTag" placeholder="Other" aria-label="Other category" maxlength="30" autocomplete="off" enterkeyhint="done">
+                </div>
+            </form>
+        </dialog>
+
+        <dialog id="player" aria-labelledby="playing">
+            <div id="playerBar">
+                <button id="close" class="icon" aria-label="Close"><svg aria-hidden="true"><use href="#icon-close"/></svg></button>
+                <span id="playing" class="name"></span>
+                <div id="quality" role="group" aria-label="Quality" hidden></div>
+            </div>
+            <video id="video" controls playsinline></video>
+            <p id="playerError" role="alert"></p>
+        </dialog>
+
+        <script src="/js/hls.js"></script>
+        <script src="/js/app.js"></script>
     </body>
 </html>

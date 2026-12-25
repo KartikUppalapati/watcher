@@ -1,15 +1,20 @@
 {
-    "name": "server_template",
+    "name": "watcher",
     "version": "1.0.0",
-    "description": "Bare Express server template",
-    "main": "server.js",
+    "description": "Private movie library: upload, stream and download",
+    "main": "src/server.js",
     "scripts": {
-        "start": "node server.js"
+        "start": "node src/server.js",
+        "convert": "node src/convert.js",
+        "test": "node --test test/*.test.js"
     },
     "license": "MIT",
     "dependencies": {
+        "@aws-sdk/client-s3": "^3.1197.0",
+        "@aws-sdk/lib-storage": "^3.1197.0",
+        "@aws-sdk/s3-request-presigner": "^3.1197.0",
         "dotenv": "^16.4.5",
         "express": "^4.21.2",
-        "pg": "^8.23.1"
+        "hls.js": "^1.7.5"
     }
 }

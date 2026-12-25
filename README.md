@@ -1,44 +1,72 @@
-# server_template
+# watcher
 
-A bare Express + Postgres server to start new projects from. It serves a hello world page styled with the Mono Bootstrap theme.
+A private movie library. Upload from any browser, stream at 1080p, 720p or 480p, and download the original. The files live in a Railway storage bucket and travel directly between the browser and the bucket.
 
-## Setup
+## Settings
 
-1. Install dependencies:
-   ```
-   npm install
-   ```
-2. Create a `.env` file in the project root:
-   ```
-   POSTGRES_URL=postgresql://user:password@host:5432/database
-   PORT=80
-   ```
-   `POSTGRES_URL` is required (the server throws at startup without it). `PORT` is optional and defaults to 80.
-3. Start the server:
-   ```
-   npm start
-   ```
-   You should see `Server started 80!` and `Database connected!`, and the page at http://localhost.
+Set these on the Railway service, and in a `.env` file in the project root for running locally:
+
+```
+BUCKET_ENDPOINT=
+BUCKET_NAME=
+BUCKET_ACCESS_KEY_ID=
+BUCKET_SECRET_ACCESS_KEY=
+APP_PASSWORD=      # watch, download and upload
+ADMIN_PASSWORD=    # the same, plus delete
+```
+
+`PORT` is set by Railway and defaults to 80 locally. Changing either password signs everyone out.
+
+## Bucket
+
+Browsers can only upload to the bucket once it has this rule. The current bucket already has it. For a new one, save this as `cors.json`:
+
+```json
+{"CORSRules": [{"AllowedOrigins": ["*"], "AllowedMethods": ["GET", "PUT"], "AllowedHeaders": ["*"], "ExposeHeaders": ["ETag"], "MaxAgeSeconds": 3600}]}
+```
+
+Then run it with the bucket's keys: `aws s3api put-bucket-cors --bucket NAME --endpoint-url ENDPOINT --cors-configuration file://cors.json`. Any site is allowed because the signed links are what protect the files.
+
+## Deploying on Railway
+
+One service runs everything. Connect it to this repo, add the six settings above and give it a public address. Railway installs ffmpeg because of `railpack.json`.
+
+On Railway the server also starts the converter, as a separate low-priority process. Keep the service at one replica, because two would convert the same movie twice.
+
+Converting starts while a movie is still uploading. The browser sends the original in chunks straight to the bucket and tells the server about each one, and the converter reads them in order to make 1080p, 720p and 480p. After the last chunk the bucket joins them into the original file. MP4s with their index at the end can only be converted once they're complete. If the service restarts partway through a movie, that conversion starts again.
+
+Up to three movies convert at once. Each needs about 600 MB of memory, and temporary disk space of about 4 GB per hour of film, plus the original's size if it wasn't converted during its upload. That is more than Railway's trial allows.
+
+It also saves a frame of the movie as its picture on the home screen. Until a movie is converted, the site plays the original if the browser can. Only the first audio track is kept in the streaming copies, and HDR colors aren't corrected.
+
+## Running locally
+
+```
+npm install
+npm start
+npm test
+```
+
+Locally the website doesn't start the converter. Run it yourself with `npm run convert` if you need it.
+
+The converter needs a current ffmpeg. Set `FFMPEG_PATH` in `.env` if an older copy comes first on your `PATH`: old versions write streams that don't start properly. A local converter works on the same bucket as the one on Railway, so don't run both.
+
+## Where things are kept
+
+```
+originals/NAME                  the uploaded file
+chunks/UPLOAD_ID/               chunks of an upload in progress, deleted once it's joined
+details/NAME/info.json          the title and categories
+details/NAME/subtitles.vtt      subtitles, if any were added
+streams/NAME/                   streaming copies and poster.jpg, made by the converter
+```
+
+Continue Watching is kept in each browser, not in the bucket, because everyone shares one login.
 
 ## Layout
 
-- `server.js`: the whole backend. Express setup, the `pg` connection pool (`con`), the 404 and error handlers, and the server start. Add routes above the "Not found" handler.
-- `public/`: static files served as is.
-  - `index.html`: the hello world page.
-  - `css/`: theme styles (`dashboard.css` is the Mono theme, `auth.css` is for login style pages).
-  - `js/`: theme scripts (`mono.js`, `custom.js`, `map.js`).
-  - `plugins/`: frontend libraries (jQuery, Bootstrap, ApexCharts, DataTables, FullCalendar, Select2 and more).
-  - `images/`: the favicon.
-- `test/`: for tests. `server.js` exports `app` and `con`, and only starts the server and the database check when run with `node`, so a test can `require("../server")` without opening a port.
-
-## Running queries
-
-Use parameterized values, never string-built SQL:
-
-```js
-const getUser = async (userId) =>
-{
-    const QUERY = {text: "SELECT * FROM users WHERE id = $1", values: [userId]};
-    return con.query(QUERY);
-}
-```
+- `src/server.js`: login, movie list, signed links, upload control, delete and stream playlists.
+- `src/bucket.js`: the bucket connection and file names, shared with the converter.
+- `src/convert.js`: the converter.
+- `public/`: the page (`index.html`, `css/app.css`, `js/app.js`). The rest came with the starter template and isn't used.
+- `test/`: run with `npm test`.
