@@ -13,6 +13,7 @@
         <svg hidden>
             <symbol id="icon-play" viewBox="0 0 24 24"><path d="M8 5.5v13a.8.8 0 0 0 1.2.7l10.3-6.5a.8.8 0 0 0 0-1.4L9.2 4.8A.8.8 0 0 0 8 5.5z" fill="currentColor" stroke="none"/></symbol>
             <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol>
+            <symbol id="icon-search" viewBox="0 0 24 24"><path d="m20 20-4.7-4.7M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z"/></symbol>
         </svg>
 
         <form id="login" hidden>
@@ -28,7 +29,7 @@
                     <h1>Movies</h1>
                     <p id="status" role="status">Connecting to bucket</p>
                 </div>
-                <input id="search" type="search" placeholder="Search" aria-label="Search movies">
+                <label id="searchBox"><svg aria-hidden="true"><use href="#icon-search"/></svg><input id="search" type="search" placeholder="Search" aria-label="Search movies"></label>
                 <button id="upload" class="primary">Upload</button>
             </header>
             <main>
@@ -40,35 +41,37 @@
         </div>
 
         <dialog id="sheet" class="sheet" aria-labelledby="sheetTitle">
-            <div id="sheetArt" class="art"></div>
-            <button id="sheetClose" class="icon" aria-label="Close"><svg aria-hidden="true"><use href="#icon-close"/></svg></button>
+            <button id="sheetClose" class="icon close" aria-label="Close"><svg aria-hidden="true"><use href="#icon-close"/></svg></button>
             <div class="body">
-                <h2 id="sheetTitle"></h2>
-                <p id="sheetInfo" class="detail"></p>
+                <div id="sheetTop">
+                    <div id="sheetArt" class="art"></div>
+                    <div>
+                        <h2 id="sheetTitle"></h2>
+                        <p id="sheetInfo" class="detail"></p>
+                        <button id="sheetPlay" class="primary" autofocus></button>
+                    </div>
+                </div>
                 <div id="sheetCategories" class="categories" role="group" aria-label="Categories"></div>
-                <button id="sheetPlay" class="primary"></button>
                 <div id="sheetActions">
-                    <button id="sheetDownload" class="text">Download</button>
-                    <button id="sheetDelete" class="danger">Delete</button>
+                    <button id="sheetDownload">Download</button>
+                    <button id="sheetDelete">Delete</button>
                 </div>
                 <p id="sheetError" role="alert"></p>
             </div>
         </dialog>
 
         <dialog id="uploader" class="sheet" aria-labelledby="uploaderTitle">
-            <form id="uploadForm">
-                <div id="uploaderBar">
-                    <button id="uploaderClose" type="button" class="text">Cancel</button>
-                    <h2 id="uploaderTitle">New movie</h2>
-                    <button id="uploadSubmit" class="primary">Upload</button>
-                </div>
-                <p id="uploaderError" role="alert"></p>
-                <div class="group">
+            <button id="uploaderClose" class="icon close" aria-label="Close"><svg aria-hidden="true"><use href="#icon-close"/></svg></button>
+            <form id="uploadForm" class="body">
+                <h2 id="uploaderTitle">New movie</h2>
+                <div>
                     <label class="field"><span>Name</span><input id="movieName" placeholder="Movie name" maxlength="200" autocomplete="off" required></label>
                     <label class="field"><span>Movie</span><span id="movieLabel" class="name value"></span><input id="movieFile" type="file" accept=".mp4,.m4v,.mov,.webm,.mkv" aria-label="Movie file" required></label>
                     <label class="field"><span>Subtitles</span><span id="subtitlesLabel" class="name value"></span><input id="subtitlesFile" type="file" accept=".srt,.vtt" aria-label="Subtitles file, optional"></label>
                 </div>
                 <div id="categories" class="categories" role="group" aria-label="Categories"></div>
+                <p id="uploaderError" role="alert"></p>
+                <button id="uploadSubmit" class="primary">Upload</button>
             </form>
         </dialog>
 

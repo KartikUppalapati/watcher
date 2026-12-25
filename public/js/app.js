@@ -146,14 +146,13 @@ const showState = (made) =>
     }
 };
 
-// Posters are upright like the cards. The sheet is wide, so it uses a frame from the movie
-const art = (movie, cover) =>
+const art = (movie) =>
 {
     const made = element("div", "art");
-    if (movie.ready && (movie.poster || cover))
+    if (movie.ready && (movie.poster || movie.cover))
     {
         const image = element("img");
-        image.src = movieUrl("/poster", movie.name) + (cover ? "&cover=1" : "");
+        image.src = movieUrl("/poster", movie.name) + (movie.cover ? "&cover=1" : "");
         image.alt = "";
         image.loading = "lazy";
         image.onerror = () => image.remove();
@@ -182,7 +181,7 @@ const playLabel = movie => progress[movie.name] ? "Resume " + timeText(progress[
 const card = (movie, row) =>
 {
     const made = element("button", "card");
-    const picture = art(movie, movie.cover);
+    const picture = art(movie);
     made.dataset.key = row + "/" + movie.name;
     made.append(picture, element("span", "name", movie.title));
 
@@ -319,7 +318,7 @@ document.addEventListener("visibilitychange", refresh);
 const showTags = (line, chosen, onChange = () => {}) =>
 {
     const typing = element("input");
-    typing.placeholder = "New";
+    typing.placeholder = "+ New";
     typing.setAttribute("aria-label", "New category");
     typing.maxLength = 30;
     typing.autocomplete = "off";
@@ -538,14 +537,23 @@ $("player").onclose = () =>
 };
 
 // Upload form
+const showFiles = () =>
+{
+    for (const [label, input, empty] of [["movieLabel", "movieFile", "Choose file"], ["subtitlesLabel", "subtitlesFile", "Optional"]])
+    {
+        const file = $(input).files[0];
+        $(label).textContent = file?.name || empty;
+        $(label).classList.toggle("chosen", Boolean(file));
+    }
+};
+
 let addTypedTag;
 const chosenTags = new Set();
 
 $("upload").onclick = () =>
 {
     $("uploadForm").reset();
-    $("movieLabel").textContent = "Choose file";
-    $("subtitlesLabel").textContent = "Optional";
+    showFiles();
     $("uploaderError").textContent = "";
     chosenTags.clear();
     $("uploader").showModal();
@@ -553,11 +561,7 @@ $("upload").onclick = () =>
     $("movieName").focus();
 };
 
-$("movieFile").onchange = () =>
-{
-    $("movieLabel").textContent = $("movieFile").files[0]?.name || "Choose file";
-};
-$("subtitlesFile").onchange = () => $("subtitlesLabel").textContent = $("subtitlesFile").files[0]?.name || "Optional";
+$("movieFile").onchange = $("subtitlesFile").onchange = showFiles;
 
 const readSubtitles = async (file) =>
 {
